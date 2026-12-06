@@ -8,7 +8,7 @@
 
 pkgname=taris-shell
 pkgver=1.0.0
-pkgrel=19
+pkgrel=20
 pkgdesc='The TarisOS desktop shell'
 arch=('aarch64')
 url='https://github.com/TarisOS/tarisOS'
@@ -25,11 +25,11 @@ depends=(
     'hyprsunset'
 
     # Services
-    'libcava'
+    'libcava.so=1-64'
     'networkmanager'
-    'lm_sensors'
-    'aubio'
-    'libpipewire'
+    'libsensors.so=5-64'
+    'libaubio.so=5-64'
+    'libpipewire-0.3.so=0-64'
     'libqalculate'
     'power-profiles-daemon'
 

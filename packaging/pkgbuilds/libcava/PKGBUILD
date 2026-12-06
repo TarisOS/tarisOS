@@ -5,7 +5,7 @@
 
 pkgname=libcava
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Fork to provide cava as a shared library, e.g. used by waybar. Cava is not provided as executable.'
 arch=('x86_64' 'aarch64')
 url='https://github.com/LukashonakV/cava'
@@ -18,10 +18,11 @@ depends=(
     'libglvnd'
     'sdl2'
     'portaudio'
-    'sndio'
+    'libsndio.so=9-64'
     'libpulse'
-    'libpipewire'
+    'libpipewire-0.3.so=0-64'
 )
+provides=('libcava.so=1-64')
 makedepends=(
     'base-devel'
     'cmake'

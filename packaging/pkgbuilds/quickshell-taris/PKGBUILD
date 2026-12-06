@@ -10,7 +10,7 @@
 
 _pkgname=quickshell
 pkgname=quickshell-taris
-pkgver=0.3.2.r7.g2b4501a
+pkgver=0.3.2.r11.g9b0f339
 pkgrel=1
 pkgdesc='Quickshell (git) in /opt, used by the TarisOS shell'
 arch=(x86_64 aarch64)
