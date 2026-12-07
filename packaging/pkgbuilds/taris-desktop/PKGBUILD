@@ -8,7 +8,7 @@
 
 pkgname=taris-desktop
 pkgver=1.0.0
-pkgrel=20
+pkgrel=21
 pkgdesc='TarisOS: the Hyprland desktop, its defaults and the system name'
 arch=('any')
 url='https://github.com/TarisOS/tarisOS'
@@ -132,7 +132,7 @@ sha256sums=('dacad34680d02cf3acb006161b2c45c42db36643c5ea8806898280487a511520'
             '5a26a6fe3cb65288f757d3ab70650d4db199ffa387b182329eda4ab49c3347a5'
             '7c03a5004a45e2dcbf6553979c76e376c197249aa5263652ab9b8786d99c8aeb'
             '6c5571f9471c76eba1bd0091166e2f2bbe8e4c635d0ef6687664010601f31a81'
-            '39249f1cad1b434b9422e6b60e60a1752e0659d76db462a03ef3e0ded4b39e99'
+            '17ef5a15e09dbebf892cdf28ddf42afda1d9eb5ea1a0df36fe1d833de2580e38'
             '48191b8622f9b58d6ad852b732c4df727f72d80729e56754c873e6ac4d07b15e'
             '9d22cfb1060ce303bf69011b34d9f684f481270a79fb5371f9b04031b437feaf'
             'b2ebeacaefb5445b650d0551d1681d39df6309d6bc05798e14f25e696697a57d'
