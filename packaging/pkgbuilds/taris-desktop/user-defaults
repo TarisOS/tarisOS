@@ -111,6 +111,21 @@ if [[ ! -e $config/swappy/config ]]; then
 	printf '[Default]\nsave_dir=$HOME/Pictures/Screenshots\nearly_exit=true\n' >"$config/swappy/config"
 fi
 
+# OpenCode's terminal settings (CLI settings, which only the account's folder holds): Taris's
+# colours, the workspace's sidebar and the session tabs hidden, the terminal part of the shell
+# looking like the shell itself. Never over the account's own. The theme is a copy (the shell keeps
+# its own, written from the scheme on every change): a link into /usr/share couldn't be updated.
+if [[ ! -e $config/opencode/cli.json ]]; then
+	mkdir -p "$config/opencode"
+	printf '{\n    "$schema": "https://opencode.ai/v2/cli.json",\n    "theme": {\n        "name": "taris",\n        "mode": "dark"\n    },\n    "session": {\n        "sidebar": "hide"\n    },\n    "tabs": {\n        "mode": "off"\n    }\n}\n' >"$config/opencode/cli.json"
+fi
+theme="$config/opencode/themes/taris.json"
+if [[ -f $share/opencode/themes/taris.json ]] && { [[ ! -e $theme ]] || [[ -L $theme ]]; }; then
+	mkdir -p "${theme%/*}"
+	rm -f "$theme"
+	cp "$share/opencode/themes/taris.json" "$theme"
+fi
+
 # Instructions for coding agents, where the agents look for them (skills, and the rules every
 # session reads)
 /usr/lib/taris/agent-setup || true

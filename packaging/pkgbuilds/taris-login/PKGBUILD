@@ -10,7 +10,7 @@
 
 pkgname=taris-login
 pkgver=1.0.0
-pkgrel=5
+pkgrel=6
 pkgdesc='TarisOS: the login screen (greetd and the shell greeter)'
 arch=('any')
 url='https://github.com/TarisOS/tarisOS'
@@ -53,7 +53,7 @@ sha256sums=('71427847d0d0a1f00c7836c37112fae0d1c5662fd2686f581804b87b9db97a0b'
             '33ca3b9ff9b61b9fd56169b276c8ae7400629403f0714f125909abb5c92e932f'
             '4509d2eae8ecb633ce08787a3acb3289f76d4baf216513f75f3374bb9a43028f'
             '4a6dc8cb783da9194dd469bdbbd9c432d3c3b46c6e7488804d41744805ac872c'
-            '51d7be16102b55a12cd6a0c034d37b33d765e3ef54494744c0419d25ff1113f4'
+            'ee1c736c4d3b4c2fbb21e209ff74a93f5cb78e1bf1a8e3b106c28ed3e277ad12'
             'cd23f8a9e1fba4348be8fdf09c676042cf336134ef6d0652a3ff856733e7c944'
             '842964ab961b448133bd557079f8c1fe1bd5e8e9999f1d2d191fa99c479488c9'
             '885853694a176bdd6e79b62da5224658ba1ac1ff9d43903ee2499e28c0a6d4cd'

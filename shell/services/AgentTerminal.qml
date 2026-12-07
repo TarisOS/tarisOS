@@ -56,11 +56,33 @@ Singleton {
     property bool wanted
     property bool stopped
     property bool schemeReady
+    // An OpenCode theme write was asked for while one was running: write it again when it ends
+    property bool themePending
     // SUPER + A asked for the workspace's window; it's there while the session runs
     property bool windowWanted
     readonly property bool windowShown: windowWanted && workspaceEnabled && running && !!terminal
     // The terminal is in the workspace's window (not in the tab, or hidden on the tab's surface)
     readonly property bool inWindow: windowShown && !placed
+    // OpenCode's theme, from the same palette: written whenever the scheme's colours change, so the
+    // agent follows Settings > Colours (blue on a blue scheme, pink on a pink one...). The mode is
+    // the scheme's; OpenCode uses a theme with one mode for both.
+    readonly property string themeJson: {
+        const p = Colours.palette;
+        const colour = c => {
+            const channel = v => Math.round(v * 255).toString(16).padStart(2, "0");
+            return `#${channel(c.r)}${channel(c.g)}${channel(c.b)}`;
+        };
+        const colours = {};
+        const names = ["m3surface", "m3onSurface", "m3surfaceContainerLow", "m3surfaceContainer", "m3surfaceContainerHigh", "m3onSurfaceVariant", "m3outline", "m3outlineVariant", "m3primary", "m3onPrimary", "m3primaryContainer", "m3onPrimaryContainer", "m3secondary", "m3tertiary", "m3error", "m3success"];
+        for (const name of names)
+            colours[name] = colour(p[name]);
+        for (let i = 0; i < 16; i++)
+            colours[`term${i}`] = colour(p[`term${i}`]);
+        return JSON.stringify({
+            light: Colours.light,
+            colours: colours
+        });
+    }
 
     function showAt(onScreen: ShellScreen, rect: rect): void {
         hideTimer.stop();
@@ -177,6 +199,18 @@ Singleton {
         windowWanted = true;
     }
 
+    // OpenCode's theme, in the account's own folder (over the copy user-defaults leaves there: the
+    // theme is OpenCode's, not the shell's), so the agent follows Settings > Colours. OpenCode reads
+    // it when it starts, so a running session keeps its colours until it is restarted.
+    function writeTheme(): void {
+        if (themeProcess.running) {
+            themePending = true;
+            return;
+        }
+        themeProcess.stdinEnabled = true;
+        themeProcess.running = true;
+    }
+
     onTabEnabledChanged: {
         if (!tabEnabled && !workspaceEnabled)
             end();
@@ -198,18 +232,20 @@ Singleton {
         if (inWindow)
             Qt.callLater(refresh);
     }
+    onThemeJsonChanged: writeTheme()
+    Component.onCompleted: writeTheme()
 
     // The shell's terminals' colours (this one's and the overlay terminal's), from Taris's scheme:
     // Taris.colorscheme in the account's own folder for them, which qmltermwidget-taris looks in.
-    // Written from the shell's start (ServiceLoader), as the overlay terminal can come first. It
-    // looks schemes up once, so the terminal starts only once the file is written, and new colours
-    // apply when the shell restarts.
+    // Written from the shell's start (ServiceLoader), as the overlay terminal can come first: the
+    // terminal starts only once the file is written. A rewritten file is read again by the widget
+    // (reloadColorScheme), so a scheme change applies without a new terminal.
     FileView {
         readonly property string scheme: {
             const p = Colours.palette;
             const rgb = c => `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}`;
             let out = `[General]\nDescription=Taris\nOpacity=1\n\n`;
-            out += `[Background]\nColor=${rgb(p.m3surfaceContainerLowest)}\n\n[BackgroundIntense]\nColor=${rgb(p.m3surfaceContainerLowest)}\n\n`;
+            out += `[Background]\nColor=${rgb(p.m3surface)}\n\n[BackgroundIntense]\nColor=${rgb(p.m3surface)}\n\n`;
             out += `[Foreground]\nColor=${rgb(p.m3onSurface)}\n\n[ForegroundIntense]\nColor=${rgb(p.m3onSurface)}\n\n`;
             for (let i = 0; i < 8; i++)
                 out += `[Color${i}]\nColor=${rgb(p[`term${i}`])}\n\n[Color${i}Intense]\nColor=${rgb(p[`term${i + 8}`])}\n\n`;
@@ -219,9 +255,31 @@ Singleton {
         path: `${Paths.state}/terminal/Taris.colorscheme`
         printErrors: false
         onSchemeChanged: setText(scheme)
-        onSaved: root.schemeReady = true
+        onSaved: {
+            root.schemeReady = true;
+            // The widget keeps the scheme it loaded in memory: have it read the rewritten file
+            // again, so the terminal follows the scheme without being recreated
+            if (root.terminal && typeof root.terminal.reloadColorScheme === "function")
+                root.terminal.reloadColorScheme();
+        }
         onSaveFailed: root.schemeReady = true
         Component.onCompleted: setText(scheme)
+    }
+
+    Process {
+        id: themeProcess
+
+        command: ["python3", "-I", `${Quickshell.shellDir}/assets/opencode-theme.py`, `${Quickshell.env("XDG_CONFIG_HOME") || `${Paths.home}/.config`}/opencode/themes/taris.json`]
+        onStarted: {
+            write(root.themeJson);
+            stdinEnabled = false;
+        }
+        onExited: { // qmllint disable signal-handler-parameters
+            if (root.themePending) {
+                root.themePending = false;
+                root.writeTheme();
+            }
+        }
     }
 
     Timer {
@@ -270,7 +328,7 @@ Singleton {
         // The terminal keeps this size while it's hidden, so the agent's screen doesn't reflow
         implicitWidth: Math.max(1, root.area.width)
         implicitHeight: Math.max(1, root.area.height)
-        color: Colours.palette.m3surfaceContainerLowest
+        color: Colours.palette.m3surface
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "taris-agent"
         WlrLayershell.layer: drawers?.WlrLayershell.layer ?? WlrLayer.Top
@@ -291,7 +349,7 @@ Singleton {
 
         visible: root.windowShown
         title: Hypr.agentWindowTitle
-        color: Colours.palette.m3surfaceContainerLowest
+        color: Colours.palette.m3surface
         implicitWidth: 1000
         implicitHeight: 700
 

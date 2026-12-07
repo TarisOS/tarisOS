@@ -1,0 +1,13 @@
+# Copyright (C) 2026 George Dobreff ("Witcher") and contributors
+# SPDX-License-Identifier: GPL-3.0-only
+
+[Unit]
+Description=TarisOS's local models: Ollama's context and the Qwen models
+Wants=network-online.target
+After=network-online.target ollama.service
+ConditionPathExists=!/var/lib/taris/ai-setup-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/taris/ai-setup
+TimeoutStartSec=infinity

@@ -97,7 +97,7 @@ Colours come from TarisOS's own theme, any of the bundled schemes, or your wallp
 tweak them and save your own themes.
 
 Coding agents get a terminal in the dashboard and a workspace of their own (<kbd>SUPER</kbd> +
-<kbd>A</kbd>). Claude Code is the default, installed the first time you open it, and agents get
+<kbd>A</kbd>). OpenCode is the default, installed in the background at first boot, and agents get
 instructions about the system so they know where things live and what not to touch.
 
 ### The system

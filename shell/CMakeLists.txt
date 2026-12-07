@@ -76,7 +76,7 @@ if("shell" IN_LIST ENABLE_MODULES)
     endforeach()
 
     install(PROGRAMS assets/wrap_term_launch.sh assets/fans.py assets/remove-app.sh assets/install-webapp.sh assets/launch-webapp.sh assets/store.py
-        assets/scheme-overrides.py assets/portal-filechooser.py assets/stash.py
+        assets/scheme-overrides.py assets/opencode-theme.py assets/portal-filechooser.py assets/stash.py
         DESTINATION "${INSTALL_QSCONFDIR}/assets")
 
     # Taris's file picker for every app that asks the desktop for one: an xdg-desktop-portal

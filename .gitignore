@@ -10,6 +10,7 @@ packaging/pkgbuilds/*/*.pkg.tar.*
 packaging/pkgbuilds/*/*.tar.gz
 packaging/pkgbuilds/*/*.tar.xz
 packaging/pkgbuilds/*/*.tar.xz.asc
+packaging/pkgbuilds/*/*.tar.zst
 packaging/pkgbuilds/*/build.log
 packaging/pkgbuilds/quickshell-taris/quickshell/
 packaging/pkgbuilds/qt6-m3shapes-git/qt6-m3shapes-git/

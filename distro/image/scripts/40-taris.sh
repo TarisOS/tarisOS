@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # TarisOS (the taris meta package) and the default apps, each installed on its own (explicitly) so
-# any of them can be removed. VSCodium and Claude Code aren't in the image: they're installed the
-# first time they're used. VLC and Tor Browser aren't either (the image has to fit in a GitHub
-# release's 2 GiB): they're installed in the background as the first account logs in
+# any of them can be removed. VSCodium isn't in the image: it's installed the first time it's used,
+# and OpenCode in the background at first boot. VLC and Tor Browser aren't either (the image has to
+# fit in a GitHub release's 2 GiB): they're installed in the background as the first account logs in
 # (taris-desktop's first-apps). CJK fonts and input methods come when a language needs them.
 set -euo pipefail
 . /taris-build/lib.sh

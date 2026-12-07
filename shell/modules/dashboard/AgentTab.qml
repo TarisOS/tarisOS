@@ -265,7 +265,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Tokens.rounding.large
-            color: Colours.tPalette.m3surfaceContainerLowest
+            color: Colours.palette.m3surface
 
             // AgentTerminal's terminal is laid over this while the tab is shown and still; its last
             // picture shows here meanwhile
