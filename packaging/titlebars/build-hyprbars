@@ -18,18 +18,29 @@ dest="${TARIS_HYPRBARS_DIR:-/usr/lib/taris/hyprbars}"
 stamp="$dest/built-for"
 plugins_repo="https://raw.githubusercontent.com/hyprwm/hyprland-plugins"
 version_h=/usr/include/hyprland/src/version.h
+plugin_api_h=/usr/include/hyprland/src/plugins/PluginAPI.hpp
 
 die() {
 	echo "build-hyprbars: $*" >&2
 	exit 1
 }
 
-[[ -f $version_h ]] || die "Hyprland isn't installed"
+[[ -f $version_h && -f $plugin_api_h ]] || die "Hyprland isn't installed"
 commit=$(sed -n 's/^#define GIT_COMMIT_HASH *"\([0-9a-f]\{40\}\)".*/\1/p' "$version_h")
 [[ -n $commit ]] || die "can't tell which Hyprland is installed"
 
+# What Hyprland identifies plugins by: its commit, the plugin API version and the versions of
+# everything it compiles in (PluginAPI.hpp hashes them too, so a rebuild of the same commit
+# against a newer library is a different ABI). Every quoted *_VERSION in version.h is included,
+# so a dependency Hyprland adds there is covered without changing this script.
+versions=$(sed -n 's/^#define \([A-Z_][A-Z_]*_VERSION\) *"\([^"]*\)".*/\1=\2/p' "$version_h" | sort)
+plugin_api=$(sed -n 's/^#define HYPRLAND_API_VERSION *"\([^"]*\)".*/\1/p' "$plugin_api_h")
+[[ -n $versions && -n $plugin_api ]] || die "can't read Hyprland's versions from its headers"
+api="$commit $plugin_api $(tr '\n' ' ' <<<"$versions")"
+api=${api% }
+
 current() {
-	[[ -f $dest/hyprbars.so && $(cat "$stamp" 2>/dev/null) == "$commit" ]]
+	[[ -f $dest/hyprbars.so && $(cat "$stamp" 2>/dev/null) == "$api" ]]
 }
 
 case ${1:-} in
@@ -70,10 +81,14 @@ make -C "$work" >"$work/build.log" 2>&1 || {
 	tail -20 "$work/build.log" >&2
 	die "the build failed"
 }
-strings "$work/hyprbars.so" | grep -x "$commit" >/dev/null || die "the build doesn't match the installed Hyprland"
+strings "$work/hyprbars.so" >"$work/strings.txt"
+grep -Fqx "$commit" "$work/strings.txt" || die "the build doesn't match the installed Hyprland"
+while IFS='=' read -r name value; do
+	grep -Fqx "$value" "$work/strings.txt" || die "the build doesn't match the installed $name ($value)"
+done <<<"$versions"
 
 install -d -m 755 "$dest"
 install -m 755 "$work/hyprbars.so" "$dest/hyprbars.so.new"
 mv "$dest/hyprbars.so.new" "$dest/hyprbars.so"
-printf '%s\n' "$commit" >"$stamp"
+printf '%s\n' "$api" >"$stamp"
 echo "Built hyprbars for Hyprland ${commit:0:8}"
