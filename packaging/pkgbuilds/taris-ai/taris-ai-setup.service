@@ -9,5 +9,8 @@ ConditionPathExists=!/var/lib/taris/ai-setup-done
 
 [Service]
 Type=oneshot
+# ollama's CLI expands $HOME for its models path and panics without one: the server's home, so
+# `ollama list` and `pull` look at the models the daemon serves
+Environment="HOME=/usr/share/ollama"
 ExecStart=/usr/lib/taris/ai-setup
 TimeoutStartSec=infinity

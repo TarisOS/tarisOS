@@ -15,6 +15,9 @@ pkgrel=1
 pkgdesc='Quickshell (git) in /opt, used by the TarisOS shell'
 arch=(x86_64 aarch64)
 url='https://git.outfoxxed.me/quickshell/quickshell'
+# The upstream's git server answers 502s now and then; makepkg has no fallback for a source, so
+# download_git below tries this official mirror when the upstream can't be reached
+_mirror='https://github.com/quickshell-mirror/quickshell'
 options=(strip debug)
 license=('LGPL-3.0-only')
 depends=(
@@ -47,6 +50,59 @@ source=("$_pkgname::git+$url.git"
 sha256sums=('SKIP'
             'b4c8b2d65aa6a98759a376e68e9e5c7884b3e96ceab18d3320effd5fe6792e91'
             '29b7a3245bd5786a43b243522ebd7b0a90c6ddfd27c13c6d8b2ebd1673c7380a')
+
+# makepkg's own git downloader (/usr/share/makepkg/source/git.sh, pacman 7.1) with the mirror tried
+# when the upstream can't be cloned: a source has one URL and makepkg aborts rather than falling
+# back to another. Once cloned, the repo updates from whichever remote it has.
+download_git() {
+  if declare -p get_vcs > /dev/null 2>&1; then
+    (( get_vcs )) || return
+  fi
+
+  local netfile=$1 dir repo url remote
+  dir=$(get_filepath "$netfile")
+  [[ -z $dir ]] && dir="$SRCDEST/$(get_filename "$netfile")"
+  repo=$(get_filename "$netfile")
+  url=$(get_url "$netfile")
+  url=${url#git+}
+  url=${url%%#*}
+  url=${url%%\?*}
+
+  if [[ ! -d $dir ]] || dir_is_empty "$dir"; then
+    for remote in "$url" "$_mirror"; do
+      msg2 "$(gettext "Cloning %s %s repo...")" "$repo" "git"
+      if git clone --origin=origin --mirror "$remote" "$dir"; then
+        break
+      fi
+      warning "$(gettext "%s couldn't be cloned from %s; trying the mirror")" "$repo" "$remote"
+      rm -rf "$dir"
+    done
+    if [[ ! -d $dir ]] || dir_is_empty "$dir"; then
+      error "$(gettext "Failure while downloading %s %s repo")" "$repo" "git"
+      plainerr "$(gettext "Aborting...")"
+      exit 1
+    fi
+  elif (( ! HOLDVER )); then
+    cd_safe "$dir"
+    local remote_url
+    remote_url="$(git -c safe.bareRepository=all config --get remote.origin.url)"
+    if [[ ${url%%.git} != "${remote_url%%.git}" && ${_mirror%%.git} != "${remote_url%%.git}" ]]; then
+      error "$(gettext "%s is not a clone of %s")" "$dir" "$url"
+      plainerr "$(gettext "Aborting...")"
+      exit $E_NOT_A_CLONE_OF
+    fi
+    msg2 "$(gettext "Updating %s %s repo...")" "$repo" "git"
+    if ! git -c safe.bareRepository=all fetch --all -p; then
+      warning "$(gettext "Failure while updating %s %s repo")" "$repo" "git"
+    fi
+  fi
+
+  # Sanitise the clone: git attributes could otherwise alter files as they're exported
+  local git_dir
+  git_dir="$(git -c safe.bareRepository=all -C "$dir" rev-parse --absolute-git-dir)"
+  mkdir -p "$git_dir/info"
+  echo "* -export-subst -export-ignore" > "$git_dir/info/attributes"
+}
 
 _prefix=/opt/quickshell-taris
 
