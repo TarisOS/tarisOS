@@ -8,7 +8,7 @@
 
 pkgname=taris-desktop
 pkgver=1.0.0
-pkgrel=22
+pkgrel=23
 pkgdesc='TarisOS: the Hyprland desktop, its defaults and the system name'
 arch=('any')
 url='https://github.com/TarisOS/tarisOS'
@@ -161,8 +161,7 @@ sha256sums=('dacad34680d02cf3acb006161b2c45c42db36643c5ea8806898280487a511520'
             'd5e9572e802ebca08069bf07702a52fb8799d77fd566d1c8266b7b058778b0a6'
             'd592707458605bfc345bde6084fec300fa5b6201209ee2b970f97fb7174ee25f'
             '015b1bd813d16930cd537ebac9b61fcfc17f13e0e4630dda3694f2eccd61b103'
-            '09df3923aa2e4c37dbd80f17e3858ec8e4785067ee86cdc3a5c3bd4b23edf297')
-            '7fbd249280844dfaffce3b0894afc5781efea4e8620fb9ed1cf7faa784f1bf53'
+            '09df3923aa2e4c37dbd80f17e3858ec8e4785067ee86cdc3a5c3bd4b23edf297'
             '47c2ba1d200c1fac692dd73f6761de6605214e2ae5251b51966d41f45bd7572e'
             '331a0da612eb21fb91cbc3d0adc88146f65db8659dff40b1e78fb404d9443778')
 
@@ -177,7 +176,6 @@ package() {
     # A new account's picture until its owner picks one
     install -Dm644 "$_packaging/defaults/logo/face.png" "$pkgdir/etc/skel/.face"
 
-    install -Dm755 user-defaults name-system update install-on-demand input-method mirrors nordvpn-setup agent-setup -t "$pkgdir/usr/lib/taris"
     # The desktop stays responsive when the memory runs out: every app opens in a scope of its own
     # (run-app, from Hyprland's key bindings and the shell), and the login session's scope, left
     # with Hyprland, Xwayland and the shell, keeps 1 GB the kernel takes from everything else
