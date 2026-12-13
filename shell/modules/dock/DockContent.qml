@@ -255,11 +255,22 @@ RowLayout {
                                 action: () => Dock.openTrash()
                             }
                         ];
+                        // Emptying it is asked again, as the Store's Remove is: the menu opens once
+                        // more with Confirm in its place (once the click has closed it)
                         if (root.trashFull)
                             rows.push({
                                 label: Tr.tr("Empty Trash"),
                                 icon: "delete_forever",
-                                action: () => Dock.emptyTrash()
+                                action: () => Qt.callLater(() => {
+                                    trashItem.menuRows = [rows[0],
+                                        {
+                                            label: Tr.tr("Confirm"),
+                                            icon: "delete_forever",
+                                            action: () => Dock.emptyTrash()
+                                        }
+                                    ];
+                                    trashMenu.expanded = true;
+                                })
                             });
                         trashItem.menuRows = rows;
                         trashMenu.expanded = true;
@@ -444,7 +455,10 @@ RowLayout {
                     else if (event.button === Qt.MiddleButton && OnDemand.isPlaceholder(app.modelData))
                         OnDemandInstaller.install(app.modelData);
                     else if (event.button === Qt.MiddleButton)
-                        app.modelData.execute();
+                        Quickshell.execDetached({
+                            command: [Paths.runApp, ...app.modelData.command],
+                            workingDirectory: app.modelData.workingDirectory
+                        });
                     else if (app.modelData.id === Dock.settingsId && app.windows === 0)
                         // Settings opens as the overlay over everything (a Settings window popped
                         // out of it is focused like any app's)

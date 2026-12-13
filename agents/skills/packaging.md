@@ -20,10 +20,10 @@ updates reach installed machines and removing the package undoes it. The image i
   `taris-chromium`, the firewall in `taris-firewall`, everything through Tor (its own Tor, the
   rules that send everything to it, the time through it) in `taris-tor`, thumbnails that never
   outlive their files' contents in `taris-thumbnails`. Packages built only because Arch Linux ARM
-  lacks them sit next to them, and so do TarisOS's patched builds of other packages:
-  `quickshell-taris` beside Quickshell (in `/opt`), `tiny-dfr-taris` in place of Asahi's `tiny-dfr`
-  (`replaces`, so a full upgrade swaps it in), which has to stay at Asahi's version with their
-  patches moved along. `distro/config.sh` lists every package in build order.
+  lacks them sit next to them, and so do TarisOS's patches to other packages: `quickshell-taris`
+  beside Quickshell (in `/opt`); `tiny-dfr-taris` and `speakersafetyd-taris`, which build Asahi's
+  installed version with TarisOS's patches (see "Patches that follow every version" below).
+  `distro/config.sh` lists every package in build order.
 - System-wide defaults go where programs read them for every account (`/etc/xdg/...`,
   `/usr/share/taris/...`), not into home folders. Only what can't work that way goes into
   `user-defaults` (see [`upgrades.md`](upgrades.md)).
@@ -54,20 +54,52 @@ updates reach installed machines and removing the package undoes it. The image i
 - Raw `pacman`, `command -v` and `pacman-key` are fine in package and build tooling, where direct
   package-manager behaviour is the point.
 
-## Drivers built for one kernel
+## Patches that follow every version
 
-`taris-tipd-dkms` and `taris-appledrm-dkms` carry Asahi's own driver source with TarisOS's patches,
-and DKMS builds them only for the kernel made from that source (`BUILD_EXCLUSIVE_KERNEL` in each
-`dkms.conf`). When `linux-asahi` moves to newer source, they're skipped for the new kernel and the
-kernel's own drivers load: the system keeps working, but the M1's USB-C display stays dark and a
-USB-C display unplugged while on breaks modesetting again until a restart. To move them:
+No TarisOS fix may rely on a specific version of what it fixes (the maintainer, 2026-10-23): each
+applies itself to whatever version is installed, idempotently, and leaves a version it doesn't fit
+as it is.
 
-- set `_tag` and `pkgver` to the new source's tag, `PACKAGE_VERSION` and `BUILD_EXCLUSIVE_KERNEL`
-  in `dkms.conf` to match (the `package()` check refuses a mismatch);
-- `updpkgsums`, then check the patches still apply (`makepkg -o`); drop one that the new source
-  already has;
-- check `usb-c-display` (taris-hardware) against the new device trees: it leaves a tree it doesn't
-  recognise as it is and says so in pacman's output.
+- Kernel drivers: the DKMS packages and `asahi-source.sh` (next section).
+- Programs from Asahi's repository (`tiny-dfr-taris`, `speakersafetyd-taris`): Asahi's package
+  stays installed. Ours carries only the patches, `asahi-package.sh` (the same script in both; what
+  each builds is in its `asahi-package.conf`), a pacman hook and a systemd drop-in. The hook runs
+  the script after Asahi's package or ours is installed or upgraded: it fetches Asahi's packaging
+  for the installed version (asahi-alarm/PKGBUILDs; their sources, checksums and patches), runs
+  their `prepare()`, applies TarisOS's patches (skipped when the source has them, the build stops
+  when one doesn't apply), runs their build as `nobody` and keeps the binary in
+  `/var/lib/taris/asahi-package/<package>/`. The drop-in bind-mounts it over the stock binary
+  (`BindReadOnlyPaths=-...`) only while one exists for the installed version, so the stock binary
+  runs otherwise. When Asahi's packaging has moved past the installed version, the build waits for
+  the next upgrade. To change a patch: edit it, rebuild the package; the hook builds again.
+- TarisOS's own builds of other projects (`quickshell-taris` from Quickshell's git, `taris-music`'s
+  cpal): each patch is skipped when the source has it and applied while it fits; the build stops
+  when it doesn't, and the patch has to be brought up to date.
+- Device trees (`usb-c-display`) follow the tree's structure, not a kernel version.
+
+## Drivers patched for every kernel
+
+`taris-tipd-dkms`, `taris-appledrm-dkms`, `taris-brcmfmac-dkms` and `taris-bcm4377-dkms` patch
+drivers of Asahi's kernel without carrying its source: each holds only TarisOS's patches,
+`asahi-source.sh` (the same script in all four) and `asahi-source.conf` (which source folders, which
+patches). DKMS builds them for every kernel installed (its pacman hook), and before each build
+`asahi-source.sh` takes Asahi's tag from the kernel release (`7.2.12-1-1-ARCH`: `asahi-7.2.12-1`),
+fetches just those folders (a shallow, sparse clone, cached in `/var/cache/taris-dkms`), and applies
+the patches. A patch the source already has is skipped. One that no longer applies stops that build,
+and the kernel's own driver loads instead: the M1's USB-C display stays dark, a USB-C display
+unplugged while on breaks modesetting until a restart, the Wi-Fi link stays in L1 (about 0.2 W
+more), or Bluetooth can die on waking from sleep until a restart. Nothing needs doing per Asahi
+release, except when a patch stops applying:
+
+- bring the patch up to date against the new source (DKMS's `make.log` for that kernel says which
+  one stopped), and test it as the build does: `asahi-source.sh <kernel release>` in a copy of the
+  package's folder, then `make -C /usr/lib/modules/<release>/build M=$PWD modules`;
+- without a network at the kernel update the build stops too: `sudo dkms autoinstall` builds it
+  later.
+
+`usb-c-display` (taris-hardware) patches the device trees of each kernel the same way, by their
+structure: it leaves a tree it doesn't recognise as it is and says so in pacman's output (Asahi
+moved the display DARTs from one cell to five in 7.2: it follows the cells the tree has).
 
 ## Checks before handing over
 

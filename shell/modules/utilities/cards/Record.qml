@@ -25,8 +25,11 @@ StyledRect {
     radius: Tokens.rounding.large
     color: Colours.tPalette.m3surfaceContainer
 
+    // The recorder is checked (pidof every second) only while this card shows: the utilities drawer
+    // keeps it loaded when closed
     Ref {
         service: Recorder
+        active: root.visible
     }
 
     ColumnLayout {
@@ -210,8 +213,9 @@ StyledRect {
                     Anim {}
                 }
 
+                // Not while animations are off (Power saver): steps of no length would loop every frame
                 SequentialAnimation on opacity {
-                    running: !Recorder.paused
+                    running: !Recorder.paused && Tokens.anim.durations.large > 0
                     alwaysRunToEnd: true
                     loops: Animation.Infinite
 

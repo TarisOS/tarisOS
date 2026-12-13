@@ -1,0 +1,45 @@
+# Copyright (C) 2026 George Dobreff ("Witcher") and contributors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# The M1 Macs' Wi-Fi link in its deeper sleep states (ASPM L1.1 and L1.2) while the firmware runs,
+# about 0.2 W less at idle: the Broadcom Wi-Fi driver (brcmfmac) with TarisOS's change. The kernel
+# leaves those states off; the driver switches them on once the firmware is up, and off again before
+# every reset of the chip and when the machine wakes (with them on, the firmware sometimes stopped
+# answering a few seconds after a wake), on again 90 s after the wake. No kernel source in the
+# package: DKMS builds it, with the three firmware-vendor modules that use its exports, for every
+# Asahi Linux kernel installed, and before each build asahi-source.sh fetches that kernel's driver
+# source and applies the change (dkms.conf). A kernel whose source it doesn't apply to keeps its own
+# driver, with the link in L1.
+
+pkgname=taris-brcmfmac-dkms
+epoch=1
+pkgver=1.0.0
+pkgrel=2
+pkgdesc="TarisOS: the Broadcom Wi-Fi driver with the M1 Wi-Fi link in deeper sleep, for DKMS"
+arch=('aarch64')
+url='https://github.com/AsahiLinux/linux'
+license=('ISC')
+depends=('dkms' 'linux-asahi-headers' 'git' 'patch')
+source=('0001-wifi-brcmfmac-pcie-BCM4378-L1-substates-only-while-the-firmware-runs.patch'
+        'taris-notices.patch'
+        'asahi-source.sh'
+        'asahi-source.conf'
+        'dkms.conf'
+        'NOTICE')
+sha256sums=('954b823bcfe29c784df7ebca5766d3effd74bc10e4de058c2993705f354ec83a'
+            '4284f7fc75ae6988e9c489edd3845f420f4306cbcc37199f281a5aaa9d9cf27c'
+            '333e32aa08b1ddf108ea25486996a249e48373b3c118ffe3bff0c7b07469862c'
+            'dd2884cf100233a43cf0f754aa4b17cabc7c2f85a313f52e83631052830c9172'
+            'ebc748216060121a75e6221cfa497fa6b68d86be3a9793b020cd98905ceefbc8'
+            '6b3e3925d702bf6ed01667ed345ccdbc36b78390b061b709cc721f92c553661f')
+
+package() {
+    local src="$pkgdir/usr/src/taris-brcmfmac-$pkgver"
+    grep -qx "PACKAGE_VERSION=\"$pkgver\"" dkms.conf || {
+        error "dkms.conf isn't for $pkgver"
+        return 1
+    }
+    install -Dm644 ./*.patch asahi-source.conf dkms.conf NOTICE -t "$src"
+    install -Dm755 asahi-source.sh -t "$src"
+    install -Dm644 NOTICE -t "$pkgdir/usr/share/licenses/$pkgname"
+}

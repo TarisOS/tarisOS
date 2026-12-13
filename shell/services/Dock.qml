@@ -38,6 +38,12 @@ Singleton {
     // dock as running: a click shows its window again, Quit shuts it down (and the VM with it).
     readonly property string steamId: "steam"
     property bool steamRunning
+    readonly property bool steamInstalled: {
+        DesktopEntries.applications.values; // Again when apps are installed or removed
+        return !!DesktopEntries.byId(steamId);
+    }
+    // Docks shown (Ref in the dock's Wrapper): what's running only shows there
+    property int refCount: 0
     // Bumped when the icon theme changes (Settings > Wallpaper & style), so the dock's icons, made
     // once and kept, are read again from the new pack
     property int iconRevision
@@ -199,9 +205,7 @@ Singleton {
     }
 
     function openTrash(): void {
-        // trash:/// has no handler of its own (xdg-open hands it to the browser), so it goes to
-        // whatever opens folders
-        Quickshell.execDetached(["sh", "-c", 'app=$(xdg-mime query default inode/directory 2>/dev/null); if [ -n "$app" ] && command -v gtk-launch >/dev/null; then exec gtk-launch "${app%.desktop}" trash:///; fi; for fm in nautilus thunar nemo dolphin; do command -v "$fm" >/dev/null && exec "$fm" trash:///; done; exec gio open trash:///']);
+        trashOpener.running = true;
     }
 
     function emptyTrash(): void {
@@ -232,7 +236,7 @@ Singleton {
     // Steam's own launcher in its VM, where Asahi's steam package keeps it (/usr/bin/steam, the
     // package's, puts up a splash each time): it hands the argument to the Steam running there
     function steamCommand(arg: string): void {
-        Quickshell.execDetached(["sh", "-c", 'exec muvm -- FEXBash -c "$HOME/.local/share/fex-steam/steam-launcher/bin_steam.sh $1"', "_", arg]);
+        Quickshell.execDetached([Paths.runApp, "sh", "-c", 'exec muvm -- FEXBash -c "$HOME/.local/share/fex-steam/steam-launcher/bin_steam.sh $1"', "_", arg]);
     }
 
     function windowsFor(entry: DesktopEntry): list<var> {
@@ -347,6 +351,11 @@ Singleton {
         }
     }
 
+    onSteamInstalledChanged: {
+        if (!steamInstalled)
+            steamRunning = false;
+    }
+
     Process {
         id: autostartGet
 
@@ -357,7 +366,24 @@ Singleton {
         }
     }
 
-    // Steam's VM, looked for every few seconds while Steam is installed
+    // trash:/// has no handler of its own (xdg-open hands it to the browser), so it goes to whatever
+    // opens folders, started from its launcher's command as every app is (Launcher.Apps.launch).
+    // gtk-launch asked Nautilus over D-Bus instead, and the Trash never opened
+    Process {
+        id: trashOpener
+
+        command: ["xdg-mime", "query", "default", "inode/directory"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const entry = DesktopEntries.byId(text.trim().replace(/\.desktop$/, ""));
+                Quickshell.execDetached([Paths.runApp, ...(entry?.command ?? ["nautilus"]), "trash:///"]);
+            }
+        }
+    }
+
+    // Steam's VM, looked for every few seconds while Steam is installed and a dock is shown (pgrep
+    // reads every process's command line: about 6 ms each time, every 3 s all day otherwise). Hidden,
+    // the last answer stays; a dock appearing asks again at once
     Process {
         id: steamCheck
 
@@ -369,15 +395,8 @@ Singleton {
         interval: 3000
         repeat: true
         triggeredOnStart: true
-        running: {
-            DesktopEntries.applications.values; // Again when apps are installed or removed
-            return !!DesktopEntries.byId(root.steamId);
-        }
+        running: root.steamInstalled && root.refCount > 0
         onTriggered: steamCheck.running = true
-        onRunningChanged: {
-            if (!running)
-                root.steamRunning = false;
-        }
     }
 
     // Qt doesn't follow the theme by itself: it's set in Qt, then the icons are read again

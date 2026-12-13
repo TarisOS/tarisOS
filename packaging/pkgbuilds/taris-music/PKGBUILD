@@ -8,11 +8,17 @@
 # Rust is refused. Built for 64-bit ARM. Its launcher opens it as the music workspace over
 # everything (TarisOS's Hyprland config).
 #
+# Its sound goes out through cpal (rodio's ALSA output) with TarisOS's patch
+# (taris-cpal-xrun-recovery.patch, cpal 0.18's fix backported) for any cpal before 0.18 that
+# Cargo.lock has. After an underrun, pipewire-alsa reports POLLERR until the stream is prepared
+# again; cpal 0.17 returned an error on it instead of recovering, so its audio thread spun at 100%
+# of a core, playing silence until the app was quit.
+#
 # TARIS_SRC=/path/to/music builds another checkout's music folder.
 
 pkgname=taris-music
 pkgver=1.4.0
-pkgrel=3
+pkgrel=6
 pkgdesc='The TarisOS music player (YouTube Music), based on Zuno'
 arch=('aarch64')
 url='https://github.com/TarisOS/tarisOS'
@@ -24,8 +30,10 @@ optdepends=('gst-plugins-bad: more containers and codecs' 'xdg-utils: opening li
 provides=('zuno')
 conflicts=('zuno')
 replaces=('zuno')
-source=('taris-music.desktop')
-sha256sums=('e23337a054bd2a9b5451a20411060fcfff055ebf94830f8075f0d98c652d8cc0')
+source=('taris-music.desktop'
+        'taris-cpal-xrun-recovery.patch')
+sha256sums=('e23337a054bd2a9b5451a20411060fcfff055ebf94830f8075f0d98c652d8cc0'
+            'ccb8b85ef94b0f87c196737abbfb31f34775ac29f30485c717ee8e98ca89c2ba')
 
 _src() {
     echo "${TARIS_SRC:-$startdir/../../../music}"
@@ -39,6 +47,37 @@ prepare() {
         --exclude=./src-tauri/gen -cf - . | tar -C "$srcdir/music" -xf -
     cd "$srcdir/music"
     npm ci
+
+    # cpal with TarisOS's patch (see the top), in place of crates.io's through cargo's [patch]
+    # table, from a config file the build finds above src-tauri: whatever cpal Cargo.lock has.
+    # From 0.18 cpal has the fix itself; before, the patch is applied unless that cpal already has
+    # it, and the build stops if it doesn't fit (the patch has to be brought up to date)
+    export CARGO_HOME="$srcdir/cargo"
+    cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+    local version
+    version=$(awk '/^name = "cpal"$/ { getline; gsub(/"/, "", $3); print $3; exit }' src-tauri/Cargo.lock)
+    if [[ -z $version ]]; then
+        error "Cargo.lock has no cpal"
+        return 1
+    fi
+    if (( $(vercmp "$version" 0.18.0) >= 0 )); then
+        msg2 "cpal $version has its own xrun recovery: no patch"
+        return 0
+    fi
+    local cpal=("$CARGO_HOME"/registry/src/*/cpal-"$version")
+    rm -rf "$srcdir/cpal"
+    cp -r "${cpal[0]}" "$srcdir/cpal"
+    local p=$srcdir/taris-cpal-xrun-recovery.patch
+    if patch -d "$srcdir/cpal" -p1 -R -f -s --dry-run <"$p" >/dev/null 2>&1; then
+        msg2 "cpal $version already has taris-cpal-xrun-recovery.patch"
+    elif patch -d "$srcdir/cpal" -p1 -N -f -s --dry-run <"$p" >/dev/null 2>&1; then
+        patch -d "$srcdir/cpal" -p1 -N -f -s <"$p"
+    else
+        error "taris-cpal-xrun-recovery.patch doesn't apply to cpal $version"
+        return 1
+    fi
+    mkdir -p .cargo
+    printf '[patch.crates-io]\ncpal = { path = "%s" }\n' "$srcdir/cpal" >.cargo/config.toml
 }
 
 build() {

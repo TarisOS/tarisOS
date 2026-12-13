@@ -775,6 +775,13 @@ PageBase {
         }
 
         ToggleRow {
+            visible: Brightness.sensorPath !== "" && Brightness.panel !== null
+            text: Tr.tr("Automatic brightness")
+            checked: GlobalConfig.services.autoBrightness
+            onToggled: GlobalConfig.services.autoBrightness = checked
+        }
+
+        ToggleRow {
             first: root.dimmable.length === 0
             text: Tr.tr("Night light")
             checked: NightLight.enabled

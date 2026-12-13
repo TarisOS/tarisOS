@@ -67,7 +67,7 @@ Item {
 
             RowLayout {
                 spacing: Tokens.spacing.medium
-                visible: cpuCard.active || gpuCard.active
+                visible: cpuCard.active || gpuCard.active || memoryCard.active
 
                 WrappedLoader {
                     id: cpuCard
@@ -83,7 +83,7 @@ Item {
                         accent: Colours.palette.m3primary
 
                         ServiceRef {
-                            service: Cpu
+                            service: root.visible ? Cpu : null
                         }
                     }
                 }
@@ -102,19 +102,28 @@ Item {
                         accent: Colours.palette.m3secondary
 
                         ServiceRef {
-                            service: Gpu
+                            service: root.visible ? Gpu : null
                         }
                     }
                 }
+
+                WrappedLoader {
+                    id: memoryCard
+
+                    active: Config.dashboard.performance.showMemory
+                    sourceComponent: MemoryCard {}
+                }
             }
 
+            // Storage at its own size; Network takes the rest of the row
             RowLayout {
                 spacing: Tokens.spacing.medium
-                visible: storageCard.active || networkCard.active || memoryCard.active
+                visible: storageCard.active || networkCard.active
 
                 WrappedLoader {
                     id: storageCard
 
+                    Layout.fillWidth: !networkCard.active
                     active: Config.dashboard.performance.showStorage
                     sourceComponent: StorageCard {}
                 }
@@ -124,13 +133,6 @@ Item {
 
                     active: Config.dashboard.performance.showNetwork
                     sourceComponent: NetworkCard {}
-                }
-
-                WrappedLoader {
-                    id: memoryCard
-
-                    active: Config.dashboard.performance.showMemory
-                    sourceComponent: MemoryCard {}
                 }
             }
         }
