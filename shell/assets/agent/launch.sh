@@ -49,7 +49,8 @@ pi) command=(pi) ;;
 *) wait_and_exit "Unsupported agent: $agent" ;;
 esac
 
-# Not installed yet (Claude Code, the default, is installed on first use): installed here first
+# Not installed yet (OpenCode, the default, is installed at first boot; this covers an install that
+# failed, offline say): installed here first
 if ! command -v "${command[0]}" >/dev/null; then
   TARIS_AGENT_INLINE=1 "$(dirname "$(readlink -f "$0")")/install.sh" "$agent" ||
     wait_and_exit "$agent couldn't be installed (is there a network connection?). Press Restart to try again, or pick another agent in Settings → Apps → Agent."

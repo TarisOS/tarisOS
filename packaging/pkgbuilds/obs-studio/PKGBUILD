@@ -10,7 +10,7 @@
 
 pkgname=obs-studio
 pkgver=32.2.2
-pkgrel=2
+pkgrel=3
 pkgdesc='Free and open source software for video recording and live streaming (without the browser source)'
 arch=('aarch64')
 url='https://obsproject.com'
@@ -30,10 +30,10 @@ depends=(
     'libfdk-aac'
     'libgl'
     'libjuice'
-    'libpipewire'
+    'libpipewire-0.3.so=0-64'
     'libpulse'
     'librist'
-    'libva'
+    'libva.so=2-64' 'libva-drm.so=2-64'
     'libx11'
     'libxcb'
     'libxcomposite'
@@ -47,7 +47,7 @@ depends=(
     'qt6-svg'
     'qt6-wayland'
     'rnnoise'
-    'sndio'
+    'libsndio.so=9-64'
     'speexdsp'
     'srt'
     'systemd-libs'
@@ -56,6 +56,10 @@ depends=(
     'wayland'
     'x264'
     'zlib'
+    # ABI-linked sonames (prevent silent breakage on soname bumps)
+    'libavcodec.so=63-64' 'libavdevice.so=63-64' 'libavformat.so=63-64' 'libavutil.so=61-64' 'libswscale.so=10-64'
+    'libx264.so=165-64'
+    'libmbedtls.so=21-64' 'libmbedx509.so=7-64' 'libmbedcrypto.so=16-64'
 )
 makedepends=(
     'asio'

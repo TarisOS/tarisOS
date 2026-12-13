@@ -1,0 +1,56 @@
+#!/bin/bash
+# Copyright (C) 2026 George Dobreff ("Witcher") and contributors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# TarisOS's local models, once (/var/lib/taris/ai-setup-done): sets Ollama's context length for
+# this machine's RAM, then pulls the Qwen models OpenCode uses. Run as root by
+# taris-ai-setup.service (the setup screen starts it when setup finishes; taris-ai-setup.timer
+# tries again until it has worked, offline say). The models live in /usr/share/ollama, shared by
+# every account. Pulls resume, so a failed run picks up where it left off.
+# Usage: /usr/lib/taris/ai-setup
+set -u
+
+done=/var/lib/taris/ai-setup-done
+[[ -e $done || -e /var/lib/taris/setup-pending ]] && exit 0
+
+systemctl is-active --quiet ollama.service || systemctl start ollama.service || exit 1
+
+# The context the models are loaded with, for this machine's RAM. Both Qwen models were trained for
+# 256K, but the KV cache grows with the context (about 12 KiB a token): 32K is what fits beside
+# the desktop on the smallest Macs, and each bigger machine gets the next step
+mem=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) # KiB
+if ((mem < 12 * 1024 * 1024)); then
+	ctx=32768
+elif ((mem < 20 * 1024 * 1024)); then
+	ctx=65536
+elif ((mem < 40 * 1024 * 1024)); then
+	ctx=131072
+else
+	ctx=262144
+fi
+
+# Only a change restarts the service: a retry after a failed pull keeps the loaded model. Other
+# settings in the file (an administrator's) stay
+if ! grep -qx "OLLAMA_CONTEXT_LENGTH=$ctx" /etc/ollama/ollama.env 2>/dev/null; then
+	mkdir -p /etc/ollama
+	if grep -q '^OLLAMA_CONTEXT_LENGTH=' /etc/ollama/ollama.env 2>/dev/null; then
+		sed -i "s/^OLLAMA_CONTEXT_LENGTH=.*/OLLAMA_CONTEXT_LENGTH=$ctx/" /etc/ollama/ollama.env
+	else
+		printf 'OLLAMA_CONTEXT_LENGTH=%d\n' "$ctx" >>/etc/ollama/ollama.env
+	fi
+	systemctl restart ollama.service || exit 1
+fi
+
+# The API is up a moment after the service
+for _ in $(seq 1 30); do
+	if ollama list >/dev/null 2>&1; then
+		break
+	fi
+	sleep 1
+done
+
+ollama pull qwen3.5:2b || exit 1
+ollama pull qwen3.5:0.8b || exit 1
+
+mkdir -p "${done%/*}"
+touch "$done"

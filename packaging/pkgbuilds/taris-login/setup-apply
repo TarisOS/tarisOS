@@ -98,6 +98,13 @@ for helper in ("/usr/lib/taris/user-defaults", "/usr/lib/taris/greeter-sync"):
     if os.access(helper, os.X_OK):
         subprocess.run(["runuser", "-u", user, "--", helper], env=env, cwd=home)
 
+# OpenCode, the default agent, installed in the background with mise as the account: ready the
+# first time the Agent tab or workspace opens it. The tab installs it on first use if this fails
+# (offline, say)
+if os.access("/usr/lib/taris/opencode-install", os.X_OK):
+    subprocess.Popen(["setsid", "-f", "runuser", "-u", user, "--", "/usr/lib/taris/opencode-install"],
+                     env=env, cwd=home, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
 # The Touch Bar's settings, this account's own (taris-hardware's touchbar-owner): the first
 # account is the machine's owner
 if os.access("/usr/lib/taris/touchbar-owner", os.X_OK):
@@ -107,4 +114,8 @@ os.remove(FLAG)
 # The apps that aren't in the image, installed in the background from now on, as the account logs
 # in (a failure, offline say, is tried again by taris-first-apps.timer)
 subprocess.run(["systemctl", "start", "--no-block", "taris-first-apps.service"], stderr=subprocess.DEVNULL)
+# The local models too: Ollama's context for this machine, and the Qwen models OpenCode uses
+# (taris-ai-setup.timer tries again if it failed, offline say)
+if os.path.exists("/usr/lib/systemd/system/taris-ai-setup.service"):
+    subprocess.run(["systemctl", "start", "--no-block", "taris-ai-setup.service"], stderr=subprocess.DEVNULL)
 print("ok")

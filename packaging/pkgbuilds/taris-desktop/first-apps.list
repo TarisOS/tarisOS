@@ -17,3 +17,8 @@ vlc-plugin-ass
 
 # Tor Browser (TarisOS's repository: the Tor Project's build)
 tor-browser-bin
+
+# Music (YouTube Music) and torrents: kept out of the image for its size (taris-music brings
+# WebKit, ~200 MiB installed)
+taris-music
+qbittorrent

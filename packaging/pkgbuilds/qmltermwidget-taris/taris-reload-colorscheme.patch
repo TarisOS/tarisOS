@@ -1,0 +1,80 @@
+diff -ruN a/lib/ColorScheme.cpp b/lib/ColorScheme.cpp
+--- a/lib/ColorScheme.cpp	2026-12-07 02:31:51.412946594 +0000
++++ b/lib/ColorScheme.cpp	2026-12-07 02:31:51.413577711 +0000
+@@ -678,6 +678,22 @@
+         return nullptr;
+     }
+ }
++// Taris: a scheme file that was rewritten (the shell writes Taris.colorscheme from the colour
++// scheme) is read again: the cached copy is dropped (not the file) and loaded from disk
++bool ColorSchemeManager::reloadColorScheme(const QString& name)
++{
++    if ( name.isEmpty() )
++        return false;
++
++    const QString path = findColorSchemePath(name);
++    if ( path.isEmpty() || !QFile::exists(path) )
++        return false;
++
++    if ( ColorScheme* cached = const_cast<ColorScheme*>(_colorSchemes.take(name)) )
++        delete cached;
++
++    return loadColorScheme(path);
++}
+ Q_GLOBAL_STATIC(ColorSchemeManager, theColorSchemeManager)
+ ColorSchemeManager* ColorSchemeManager::instance()
+ {
+diff -ruN a/lib/ColorScheme.h b/lib/ColorScheme.h
+--- a/lib/ColorScheme.h	2026-12-07 02:31:51.412969802 +0000
++++ b/lib/ColorScheme.h	2026-12-07 02:31:51.413600919 +0000
+@@ -271,6 +271,12 @@
+     bool deleteColorScheme(const QString& name);
+ 
+     /**
++     * Taris: forgets the cached copy of a color scheme and reads it from disk again, so a
++     * rewritten scheme file applies without restarting. Returns true if it was reloaded.
++     */
++    bool reloadColorScheme(const QString& name);
++
++    /**
+      * Returns a list of the all the available color schemes.
+      * This may be slow when first called because all of the color
+      * scheme resources on disk must be located, read and parsed.
+diff -ruN a/lib/TerminalDisplay.cpp b/lib/TerminalDisplay.cpp
+--- a/lib/TerminalDisplay.cpp	2026-12-07 02:31:51.412988635 +0000
++++ b/lib/TerminalDisplay.cpp	2026-12-07 02:31:51.413644877 +0000
+@@ -3872,6 +3872,21 @@
+     return _colorScheme;
+ }
+ 
++// Taris: the scheme file was rewritten on disk (the shell writes it from the colour scheme): read
++// it again and repaint, so the terminal follows the scheme without being recreated
++void TerminalDisplay::reloadColorScheme()
++{
++    const QString name = _colorScheme;
++    if ( name.isEmpty() )
++        return;
++    if ( !ColorSchemeManager::instance()->reloadColorScheme(name) )
++        return;
++    // setColorScheme skips a name that is already set: clear it so it applies again
++    _colorScheme.clear();
++    setColorScheme(name);
++    update();
++}
++
+ void TerminalDisplay::simulateKeyPress(int key, int modifiers, bool pressed, quint32 nativeScanCode, const QString &text)
+ {
+     Q_UNUSED(nativeScanCode);
+diff -ruN a/lib/TerminalDisplay.h b/lib/TerminalDisplay.h
+--- a/lib/TerminalDisplay.h	2026-12-07 02:31:51.413018426 +0000
++++ b/lib/TerminalDisplay.h	2026-12-07 02:31:51.413682543 +0000
+@@ -609,6 +609,9 @@
+     void setColorScheme(const QString &name);
+     QString colorScheme() const;
+     QStringList availableColorSchemes();
++    // Taris: re-reads the current scheme from disk and applies it (the shell rewrites it when the
++    // colour scheme changes); QML calls this, the setter skips a name that is already set
++    Q_INVOKABLE void reloadColorScheme();
+ 
+     void simulateKeyPress(int key, int modifiers, bool pressed, quint32 nativeScanCode, const QString &text);
+     void simulateKeySequence(const QKeySequence &sequence);

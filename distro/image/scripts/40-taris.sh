@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # TarisOS (the taris meta package) and the default apps, each installed on its own (explicitly) so
-# any of them can be removed. VSCodium and Claude Code aren't in the image: they're installed the
-# first time they're used. VLC and Tor Browser aren't either (the image has to fit in a GitHub
-# release's 2 GiB): they're installed in the background as the first account logs in
+# any of them can be removed. VSCodium isn't in the image: it's installed the first time it's used,
+# and OpenCode in the background at first boot. VLC and Tor Browser aren't either (the image has to
+# fit in a GitHub release's 2 GiB): they're installed in the background as the first account logs in
 # (taris-desktop's first-apps). CJK fonts and input methods come when a language needs them.
 set -euo pipefail
 . /taris-build/lib.sh
@@ -30,10 +30,10 @@ apps=(
 	neovim                 # editor in the terminal
 	imv                    # images
 	mpv                    # video
-	taris-music            # music: YouTube Music (TarisOS's repository, based on Zuno)
 	evince                 # PDFs
 	gnome-disk-utility     # disks (Disks)
-	qbittorrent            # torrents
+	# Not in the image (it has to fit in a GitHub release's 2 GiB): taris-music (it brings WebKit,
+	# ~200 MiB) and qbittorrent. Installed at first login (taris-desktop's first-apps).
 	# The phone (KDE Connect, in the shell; sshfs browses its files), with Qt's FFmpeg media backend:
 	# left to choose, pacman would ask between it and GStreamer
 	qt6-multimedia-ffmpeg kdeconnect sshfs

@@ -84,8 +84,9 @@ sudo included), and says so. Don't retry a failing password: tell the user.
 
 Default apps: kitty, Nautilus, Chromium, GNOME Text Editor, Neovim, imv (images), mpv and VLC
 (video), Taris Music (music, the `taris-music` package), Evince (PDFs), swappy (screenshots),
-GitHub CLI (`gh`). VSCodium and Claude Code are installed the first time they're opened (`codium`
-and `claude` in a terminal offer it too).
+GitHub CLI (`gh`). VSCodium is installed the first time it's opened (`codium` in a terminal offers
+it too), and OpenCode in the background at first boot (`opencode` installs it on first use if that
+failed).
 
 ## Packages and Updates
 

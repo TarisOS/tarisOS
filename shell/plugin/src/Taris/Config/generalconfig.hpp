@@ -24,9 +24,9 @@ class GeneralApps : public settings::ObjectNode {
     CONFIG_PROPERTY(QStringList, audio, { u"pwvucontrol"_s })
     CONFIG_PROPERTY(QStringList, playback, { u"mpv"_s })
     CONFIG_PROPERTY(QStringList, explorer, { u"nautilus"_s })
-    // The coding agent the dashboard's Agent tab runs (an id assets/agent/launch.sh knows); Claude
-    // Code is installed the first time the tab runs it
-    CONFIG_PROPERTY(QString, agent, u"claude"_s)
+    // The coding agent the dashboard's Agent tab runs (an id assets/agent/launch.sh knows); OpenCode
+    // is installed in the background at first boot, with the local models it uses
+    CONFIG_PROPERTY(QString, agent, u"opencode"_s)
 };
 
 class GeneralIdleTimeout : public settings::ObjectNode {

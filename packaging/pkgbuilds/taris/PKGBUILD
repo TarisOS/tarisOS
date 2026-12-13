@@ -6,7 +6,7 @@
 
 pkgname=taris
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc='TarisOS: a minimal, low-power desktop for Apple Silicon Macs'
 arch=('any')
 url='https://github.com/TarisOS/tarisOS'
@@ -23,4 +23,5 @@ depends=(
     'taris-tor'
     'taris-thumbnails'
     'taris-wallpapers'
+    'taris-ai'
 )

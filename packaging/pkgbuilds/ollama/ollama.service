@@ -1,0 +1,24 @@
+# Copyright (C) 2026 George Dobreff ("Witcher") and contributors
+# SPDX-License-Identifier: GPL-3.0-only
+
+[Unit]
+Description=Ollama: run large language models locally
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="HOME=/usr/share/ollama"
+Environment="OLLAMA_MODELS=/usr/share/ollama/.ollama/models"
+# llama-server keeps saved prompt states in RAM, up to 8 GiB by default: a desktop needs far less,
+# and the cap keeps a model inside this machine's memory (taris-ai's models are small)
+Environment="LLAMA_ARG_CACHE_RAM=256"
+# The context length, written for this machine's RAM by /usr/lib/taris/ai-setup (taris-ai)
+EnvironmentFile=-/etc/ollama/ollama.env
+
+[Install]
+WantedBy=multi-user.target

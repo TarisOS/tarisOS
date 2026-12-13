@@ -25,11 +25,11 @@ depends=(
     'hyprsunset'
 
     # Services
-    'libcava'
+    'libcava.so=1-64'
     'networkmanager'
-    'lm_sensors'
-    'aubio'
-    'libpipewire'
+    'libsensors.so=5-64'
+    'libaubio.so=5-64'
+    'libpipewire-0.3.so=0-64'
     'libqalculate'
     'power-profiles-daemon'
 

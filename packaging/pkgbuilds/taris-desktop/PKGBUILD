@@ -8,7 +8,7 @@
 
 pkgname=taris-desktop
 pkgver=1.0.0
-pkgrel=20
+pkgrel=22
 pkgdesc='TarisOS: the Hyprland desktop, its defaults and the system name'
 arch=('any')
 url='https://github.com/TarisOS/tarisOS'
@@ -107,8 +107,10 @@ source=(
     'run-app'
     'user-slice-memory.conf'
     'session-scope-memory.conf'
+    'opencode-install'
+    'opencode-theme.json'
 )
-sha256sums=('9a89963ad0aa6c66b24702f4d3610e3dbef48ae1fa97bea2c725aaec2d0dbe0a'
+sha256sums=('dacad34680d02cf3acb006161b2c45c42db36643c5ea8806898280487a511520'
             '0c6982fcab9703ec3cc44de107f16c9ee37714c98099eb692760162317771196'
             'a4e539f03826bb696f5f91c468fc194bc5ff13943deb5f28d429dc5ed8dd0eb5'
             '6c921e5153cd6471d96e7214ef5cd56b2c555113ad786352feefe43080c818dd'
@@ -138,7 +140,7 @@ sha256sums=('9a89963ad0aa6c66b24702f4d3610e3dbef48ae1fa97bea2c725aaec2d0dbe0a'
             '5a26a6fe3cb65288f757d3ab70650d4db199ffa387b182329eda4ab49c3347a5'
             '7c03a5004a45e2dcbf6553979c76e376c197249aa5263652ab9b8786d99c8aeb'
             '6c5571f9471c76eba1bd0091166e2f2bbe8e4c635d0ef6687664010601f31a81'
-            '39249f1cad1b434b9422e6b60e60a1752e0659d76db462a03ef3e0ded4b39e99'
+            '17ef5a15e09dbebf892cdf28ddf42afda1d9eb5ea1a0df36fe1d833de2580e38'
             '48191b8622f9b58d6ad852b732c4df727f72d80729e56754c873e6ac4d07b15e'
             '9d22cfb1060ce303bf69011b34d9f684f481270a79fb5371f9b04031b437feaf'
             'b2ebeacaefb5445b650d0551d1681d39df6309d6bc05798e14f25e696697a57d'
@@ -160,6 +162,9 @@ sha256sums=('9a89963ad0aa6c66b24702f4d3610e3dbef48ae1fa97bea2c725aaec2d0dbe0a'
             'd592707458605bfc345bde6084fec300fa5b6201209ee2b970f97fb7174ee25f'
             '015b1bd813d16930cd537ebac9b61fcfc17f13e0e4630dda3694f2eccd61b103'
             '09df3923aa2e4c37dbd80f17e3858ec8e4785067ee86cdc3a5c3bd4b23edf297')
+            '7fbd249280844dfaffce3b0894afc5781efea4e8620fb9ed1cf7faa784f1bf53'
+            '47c2ba1d200c1fac692dd73f6761de6605214e2ae5251b51966d41f45bd7572e'
+            '331a0da612eb21fb91cbc3d0adc88146f65db8659dff40b1e78fb404d9443778')
 
 # This repository's packaging folder (the Hyprland config, defaults, agent skills, title bars)
 _packaging="${TARIS_PACKAGING:-$startdir/../..}"
@@ -181,6 +186,7 @@ package() {
     install -Dm644 session-scope-memory.conf "$pkgdir/usr/lib/systemd/system/session-.scope.d/50-taris-memory.conf"
     install -Dm644 user-slice-memory.conf "$pkgdir/usr/lib/systemd/system/user.slice.d/50-taris-memory.conf"
     install -Dm644 user-slice-memory.conf "$pkgdir/usr/lib/systemd/system/user-.slice.d/50-taris-memory.conf"
+    install -Dm755 user-defaults name-system update install-on-demand input-method mirrors nordvpn-setup agent-setup opencode-install -t "$pkgdir/usr/lib/taris"
     # Apps installed the first time they're opened: VSCodium, Steam, OBS Studio, LibreOffice,
     # Firefox and NordVPN (whose service and group are set up when it's installed)
     install -Dm644 taris-install-*.desktop -t "$pkgdir/usr/share/applications"
@@ -264,6 +270,9 @@ package() {
     # Instructions for coding agents, written for this system: the rules every session reads
     # (agent-setup puts them in each agent's own file) and the skills
     install -Dm644 "$_packaging/agents/rules.md" "$share/agent-rules.md"
+    # OpenCode's CLI settings take a theme from the account's folder: the shell writes the account's
+    # from the scheme (services/AgentTerminal.qml); this is what user-defaults copies there first
+    install -Dm644 opencode-theme.json "$share/opencode/themes/taris.json"
     local skill file
     for skill in "$_packaging"/agents/skills/*/; do
         skill=$(basename "$skill")

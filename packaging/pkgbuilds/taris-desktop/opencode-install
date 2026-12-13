@@ -1,0 +1,19 @@
+#!/bin/bash
+# Copyright (C) 2026 George Dobreff ("Witcher") and contributors
+# SPDX-License-Identifier: GPL-3.0-only
+
+# OpenCode, TarisOS's default coding agent, for this account: installed with mise in the background
+# when the setup screen finishes (setup-apply, taris-login), so it is ready the first time the
+# Agent tab or workspace opens it. Safe to re-run; the Agent tab installs it on first use if this
+# failed (offline, say).
+# Usage: /usr/lib/taris/opencode-install
+set -u
+
+# mise puts what it installs on PATH through its shims; the session doesn't have them on PATH by
+# itself
+mise_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
+[[ :$PATH: == *":$mise_shims:"* ]] || export PATH="$mise_shims:$PATH"
+
+command -v opencode >/dev/null && exit 0
+command -v mise >/dev/null || exit 1
+mise use -g opencode >/dev/null 2>&1
